@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Entrar{% endblock %}
+{% block body %}
+<main class="login-page">
+  <section class="login-aside" aria-label="Clínica Ipê">
+    <a class="brand brand-light" href="{{ url_for('login') }}"><span class="brand-mark">i</span><span>clínica <strong>ipê</strong></span></a>
+    <div class="aside-copy">
+      <p class="eyebrow">Cuidado que acompanha</p>
+      <h1>Uma rotina<br>mais leve para<br>quem cuida.</h1>
+      <p>Atendimentos, tutores e pacientes em um só lugar.</p>
+    </div>
+    <div class="aside-note"><span class="sun-mark">✳</span> Medicina veterinária com afeto e organização.</div>
+  </section>
+  <section class="login-main">
+    <div class="login-box">
+      <p class="eyebrow">Área da equipe</p>
+      <h2>Bem-vindo de volta.</h2>
+      <p class="muted">Acesse sua conta para continuar.</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}
+      {% endwith %}
+      <form method="post" action="{{ url_for('authenticate') }}" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="username">Usuário</label>
+        <input id="username" name="username" autocomplete="username" required autofocus placeholder="Seu usuário">
+        <label for="password">Senha</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Sua senha">
+        <button class="button button-primary button-wide" type="submit">Entrar na clínica <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="login-foot">Sessão protegida · expira após {{ config['PERMANENT_SESSION_LIFETIME'].seconds // 60 }} minutos de inatividade</p>
+    </div>
+  </section>
+</main>
+{% endblock %}

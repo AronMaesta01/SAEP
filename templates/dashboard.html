@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Painel{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">i</span><span>clínica <strong>ipê</strong></span></a>
+    <p class="nav-caption">ESPAÇO DE TRABALHO</p>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a href="#inicio" class="nav-link is-active" data-view="inicio"><span class="nav-icon">◫</span> Visão geral</a>
+      <a href="#agendamentos" class="nav-link" data-view="agendamentos"><span class="nav-icon">◷</span> Agendamentos</a>
+      <a href="#tutores" class="nav-link" data-view="tutores"><span class="nav-icon">◎</span> Tutores</a>
+      <a href="#pets" class="nav-link" data-view="pets"><span class="nav-icon">⌁</span> Pacientes</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="privacy-note"><span class="privacy-dot"></span><span>Dados pessoais protegidos<br><small>CPF armazenado com criptografia</small></span></div>
+      <div class="user-card"><span class="avatar">{{ current_user.display_name[0] }}</span><span class="user-name"><strong>{{ current_user.display_name }}</strong><small>Equipe clínica</small></span>
+        <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="icon-button" type="submit" title="Sair da conta" aria-label="Sair da conta">↗</button></form>
+      </div>
+    </div>
+  </aside>
+  <main class="workspace">
+    <header class="topbar"><div><span class="breadcrumb">Clínica Ipê</span><span class="breadcrumb-sep">/</span><span class="breadcrumb current-crumb" id="current-crumb">Visão geral</span></div><div class="topbar-date">Hoje · {{ current_date }}</div></header>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    <section class="view is-visible" id="view-inicio" data-title="Visão geral">
+      <div class="page-heading"><div><p class="eyebrow">{{ current_user.display_name }} · sua clínica hoje</p><h1>Bom dia, {{ current_user.display_name.split(' ')[0] }}.</h1><p class="muted">Tudo em ordem para cuidar de quem importa.</p></div><a class="button button-primary" href="#agendamentos" data-view="agendamentos">＋ Novo agendamento</a></div>
+      <div class="metric-grid">
+        <article class="metric metric-dark"><div class="metric-top"><span>Consultas hoje</span><span class="metric-glyph">◷</span></div><strong>{{ today_count }}</strong><small>na agenda de hoje</small></article>
+        <article class="metric"><div class="metric-top"><span>Tutores</span><span class="metric-glyph coral">◎</span></div><strong>{{ tutor_count }}</strong><small>cadastros ativos</small></article>
+        <article class="metric"><div class="metric-top"><span>Pacientes</span><span class="metric-glyph green">⌁</span></div><strong>{{ pet_count }}</strong><small>pets cadastrados</small></article>
+        <article class="metric"><div class="metric-top"><span>Agendamentos</span><span class="metric-glyph yellow">▤</span></div><strong>{{ appointment_count }}</strong><small>consultas registradas</small></article>
+      </div>
+      <div class="section-heading"><div><p class="eyebrow">A seguir</p><h2>Próximos atendimentos</h2></div><a href="#agendamentos" data-view="agendamentos" class="text-link">Ver agenda <span>→</span></a></div>
+      <div class="table-wrap"><table><thead><tr><th>Data e hora</th><th>Paciente</th><th>Tutor</th><th>Atendimento</th><th>Status</th></tr></thead><tbody>
+        {% for appointment in appointments[:5] %}<tr><td class="date-cell">{{ appointment.scheduled_at.strftime('%d/%m/%Y · %H:%M') }}</td><td><strong>{{ appointment.pet.name }}</strong><span class="sub-cell">{{ appointment.pet.species }} · {{ appointment.pet.breed }}</span></td><td>{{ appointment.pet.tutor.name }}</td><td>{{ appointment.reason }}</td><td><span class="status-pill">{{ appointment.status }}</span></td></tr>
+        {% else %}<tr><td colspan="5" class="empty-state">Nenhum atendimento cadastrado.</td></tr>{% endfor %}
+      </tbody></table></div>
+      <div class="privacy-banner"><span class="banner-lock">✳</span><div><strong>Privacidade em primeiro lugar</strong><p>Os CPFs são cifrados antes de serem armazenados. Acesso à clínica protegido por sessão com expiração.</p></div></div>
+    </section>
+    <section class="view" id="view-tutores" data-title="Tutores">
+      <div class="page-heading"><div><p class="eyebrow">Relacionamento</p><h1>Tutores</h1><p class="muted">Informações de contato e responsáveis pelos pacientes.</p></div></div>
+      <div class="content-grid">
+        <section class="form-panel"><div class="panel-title"><div><p class="eyebrow">Novo cadastro</p><h2>Adicionar tutor</h2></div><span class="panel-number">01</span></div>
+          <form method="post" action="{{ url_for('create_tutor') }}" class="stack-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label for="tutor-name">Nome completo</label><input id="tutor-name" name="name" required maxlength="140" placeholder="Ex.: Joana Silva">
+            <div class="field-row"><div><label for="tutor-cpf">CPF</label><input id="tutor-cpf" name="cpf" inputmode="numeric" required placeholder="000.000.000-00" maxlength="14"></div><div><label for="tutor-phone">Telefone</label><input id="tutor-phone" name="phone" required placeholder="(11) 99999-9999"></div></div>
+            <label for="tutor-email">E-mail</label><input id="tutor-email" name="email" type="email" required placeholder="nome@email.com">
+            <button class="button button-primary" type="submit">Salvar tutor <span aria-hidden="true">→</span></button>
+          </form>
+        </section>
+        <section class="list-panel"><div class="panel-title"><div><p class="eyebrow">Base de contatos</p><h2>{{ tutors|length }} tutores</h2></div></div>
+          <form class="search-form" method="get" action="{{ url_for('dashboard') }}#tutores"><label class="sr-only" for="tutor-search">Buscar tutor</label><span aria-hidden="true">⌕</span><input id="tutor-search" name="q" value="{{ query }}" placeholder="Buscar por nome, e-mail, telefone ou CPF"><button type="submit">Buscar</button>{% if query %}<a href="{{ url_for('dashboard', _anchor='tutores') }}" class="clear-search" title="Limpar busca" aria-label="Limpar busca">×</a>{% endif %}</form>
+          <div class="table-wrap"><table><thead><tr><th>Tutor</th><th>Contato</th><th>CPF</th><th></th></tr></thead><tbody>
+            {% for tutor in tutors %}<tr><td><strong>{{ tutor.name }}</strong><span class="sub-cell">{{ tutor.pets|length }} paciente(s)</span></td><td>{{ tutor.phone }}<span class="sub-cell">{{ tutor.email }}</span></td><td>{{ mask_cpf(tutor.cpf_encrypted) }}</td><td><button class="text-button edit-tutor" type="button" data-id="{{ tutor.id }}" data-name="{{ tutor.name }}" data-cpf="" data-phone="{{ tutor.phone }}" data-email="{{ tutor.email }}">Editar</button></td></tr>
+            {% else %}<tr><td colspan="4" class="empty-state">{% if query %}Nenhum tutor corresponde à busca.{% else %}Cadastre o primeiro tutor ao lado.{% endif %}</td></tr>{% endfor %}
+          </tbody></table></div>
+        </section>
+      </div>
+    </section>
+    <section class="view" id="view-pets" data-title="Pacientes">
+      <div class="page-heading"><div><p class="eyebrow">Prontuário</p><h1>Pacientes</h1><p class="muted">Cada paciente vinculado ao seu tutor responsável.</p></div></div>
+      <div class="content-grid">
+        <section class="form-panel"><div class="panel-title"><div><p class="eyebrow">Novo cadastro</p><h2>Adicionar paciente</h2></div><span class="panel-number">02</span></div>
+          <form method="post" action="{{ url_for('create_pet') }}" class="stack-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label for="pet-name">Nome do pet</label><input id="pet-name" name="name" required maxlength="100" placeholder="Ex.: Mel">
+            <div class="field-row"><div><label for="pet-species">Espécie</label><select id="pet-species" name="species" required><option value="">Selecione</option><option>Cão</option><option>Gato</option><option>Coelho</option><option>Outro</option></select></div><div><label for="pet-breed">Raça</label><input id="pet-breed" name="breed" placeholder="Opcional"></div></div>
+            <label for="pet-birth">Nascimento</label><input id="pet-birth" name="birth_date" type="date">
+            <label for="pet-tutor">Tutor responsável</label><select id="pet-tutor" name="tutor_id" required><option value="">Selecione um tutor</option>{% for tutor in all_tutors %}<option value="{{ tutor.id }}">{{ tutor.name }}</option>{% endfor %}</select>
+            <button class="button button-primary" type="submit">Salvar paciente <span aria-hidden="true">→</span></button>
+          </form>
+        </section>
+        <section class="list-panel"><div class="panel-title"><div><p class="eyebrow">Todos os pacientes</p><h2>{{ pets|length }} pacientes</h2></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Paciente</th><th>Espécie e raça</th><th>Tutor responsável</th></tr></thead><tbody>
+            {% for pet in pets %}<tr><td><strong>{{ pet.name }}</strong></td><td>{{ pet.species }}<span class="sub-cell">{{ pet.breed }}</span></td><td>{{ pet.tutor.name }}<span class="sub-cell">{{ pet.tutor.phone }}</span></td></tr>{% else %}<tr><td colspan="3" class="empty-state">Nenhum paciente cadastrado.</td></tr>{% endfor %}
+          </tbody></table></div>
+        </section>
+      </div>
+    </section>
+    <section class="view" id="view-agendamentos" data-title="Agendamentos">
+      <div class="page-heading"><div><p class="eyebrow">Agenda clínica</p><h1>Agendamentos</h1><p class="muted">Consultas organizadas por mês, com os dados do paciente e tutor.</p></div></div>
+      <section class="form-panel appointment-form"><div class="panel-title"><div><p class="eyebrow">Reservar horário</p><h2>Novo agendamento</h2></div><span class="panel-number">03</span></div>
+        <form method="post" action="{{ url_for('create_appointment') }}" class="appointment-fields">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div><label for="appointment-pet">Paciente</label><select id="appointment-pet" name="pet_id" required><option value="">Selecione</option>{% for pet in pets %}<option value="{{ pet.id }}">{{ pet.name }} · {{ pet.tutor.name }}</option>{% endfor %}</select></div>
+          <div><label for="appointment-date">Data e hora</label><input id="appointment-date" name="scheduled_at" type="datetime-local" required></div>
+          <div><label for="appointment-reason">Motivo</label><input id="appointment-reason" name="reason" required maxlength="240" placeholder="Ex.: consulta de rotina"></div>
+          <button class="button button-primary" type="submit">Agendar <span aria-hidden="true">→</span></button>
+        </form>
+      </section>
+      <div class="section-heading agenda-heading"><div><p class="eyebrow">Visão mensal</p><h2>Todos os atendimentos</h2></div><span class="count-label">{{ appointments|length }} registros</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Data e hora</th><th>Paciente</th><th>Tutor</th><th>Contato</th><th>Motivo</th><th>Status</th><th>Atualizar data</th></tr></thead><tbody>
+        {% for appointment in appointments %}<tr><td class="date-cell">{{ appointment.scheduled_at.strftime('%d/%m/%Y · %H:%M') }}</td><td><strong>{{ appointment.pet.name }}</strong><span class="sub-cell">{{ appointment.pet.species }} · {{ appointment.pet.breed }}</span></td><td>{{ appointment.pet.tutor.name }}<span class="sub-cell">CPF {{ mask_cpf(appointment.pet.tutor.cpf_encrypted) }}</span></td><td>{{ appointment.pet.tutor.phone }}<span class="sub-cell">{{ appointment.pet.tutor.email }}</span></td><td>{{ appointment.reason }}</td><td><span class="status-pill">{{ appointment.status }}</span></td><td><form method="post" action="{{ url_for('update_appointment_date', appointment_id=appointment.id) }}" class="date-update"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="datetime-local" name="scheduled_at" aria-label="Nova data para {{ appointment.pet.name }}" required><button type="submit" class="icon-button save-date" title="Salvar nova data" aria-label="Salvar nova data">↻</button></form></td></tr>
+        {% else %}<tr><td colspan="7" class="empty-state">Nenhum agendamento cadastrado.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+    <footer class="workspace-footer"><span>Clínica Ipê · Gestão veterinária</span><span>Atendimento organizado, cuidado presente.</span></footer>
+  </main>
+</div>
+<dialog class="edit-dialog" id="edit-dialog" aria-labelledby="edit-title">
+  <form method="post" id="edit-tutor-form" class="stack-form">
+    <div class="dialog-heading"><div><p class="eyebrow">Cadastro de tutor</p><h2 id="edit-title">Editar dados</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Fechar">×</button></div>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="edit-name">Nome completo</label><input id="edit-name" name="name" required maxlength="140">
+    <div class="field-row"><div><label for="edit-cpf">CPF</label><input id="edit-cpf" name="cpf" inputmode="numeric" required maxlength="14"></div><div><label for="edit-phone">Telefone</label><input id="edit-phone" name="phone" required></div></div>
+    <label for="edit-email">E-mail</label><input id="edit-email" name="email" type="email" required>
+    <p class="form-hint">Informe o CPF novamente para confirmar a alteração; ele será cifrado antes de salvar.</p>
+    <div class="dialog-actions"><button class="button button-quiet" type="button" data-close-dialog>Cancelar</button><button class="button button-primary" type="submit">Salvar alterações</button></div>
+  </form>
+</dialog>
+{% endblock %}
